@@ -1,0 +1,151 @@
+name: sotalk
+description: "Secure messaging powered by Solana blockchain"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  flutter_bloc: ^9.1.1
+  equatable: ^2.0.5
+
+  # Dependency Injection
+  get_it: ^9.2.0
+  injectable: ^2.3.2
+
+  # Networking
+  dio: ^5.7.0
+  retrofit: ^4.9.1
+  pretty_dio_logger: ^1.3.1
+  connectivity_plus: ^7.0.0
+
+  # WebSocket
+  web_socket_channel: ^3.0.3
+
+  # Solana Wallet
+  bip39: ^1.0.6
+  solana: ^0.32.0
+  ed25519_hd_key: ^2.2.0
+
+  # Deep Linking
+  app_links: ^6.3.4
+  url_launcher: ^6.3.1
+
+  # Local Database
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # Storage
+  shared_preferences: ^2.2.2
+  flutter_secure_storage: ^10.0.0
+
+  # Code Generation
+  json_annotation: ^4.9.0
+
+  # UI/UX
+  cupertino_icons: ^1.0.8
+  cached_network_image: ^3.3.0
+  flutter_svg: ^2.0.9
+  shimmer: ^3.0.0
+  lottie: ^3.3.2
+  sizer: ^3.1.3
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^5.2.3
+  flutter_slidable: ^3.1.0
+
+  # Media
+  image_picker: ^1.0.5
+  file_picker: ^10.3.7
+  video_player: ^2.8.1
+  audioplayers: ^6.5.1
+
+  # Utils
+  intl: any # Managed by Flutter SDK
+  uuid: ^4.2.2
+  path_provider: ^2.1.1
+  timeago: ^3.6.0
+  share_plus: ^12.0.1
+
+  # Routing
+  go_router: ^17.0.1
+  dartz: ^0.10.1
+  flutter_localizations:
+    sdk: flutter
+  compact_toast: ^0.0.1
+  compact_dialog: ^0.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Linting
+  flutter_lints: ^6.0.0
+
+  # Code Generation
+  build_runner: ^2.4.7
+  json_serializable: ^6.7.1
+  retrofit_generator: ^10.2.0
+  injectable_generator: ^2.4.1
+
+  # Testing
+  mockito: ^5.4.4
+  bloc_test: ^10.0.0
+
+  # App Icon Generator
+  flutter_launcher_icons: ^0.14.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/fonts/
+    - assets/icons/svg/
+
+  fonts:
+    - family: SF Pro Display
+      fonts:
+        - asset: assets/fonts/SF-Pro-Display-Regular.otf
+          weight: 400
+        - asset: assets/fonts/SF-Pro-Display-Medium.otf
+          weight: 500
+        - asset: assets/fonts/SF-Pro-Display-Bold.otf
+          weight: 700
+
+# Flutter Launcher Icons Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/icon.png"
+  min_sdk_android: 21
+
+  # Android adaptive icon
+  adaptive_icon_background: "#1A1A1A"
+  adaptive_icon_foreground: "assets/icons/icon.png"
+
+  # iOS
+  remove_alpha_ios: true
+
+  # Web
+  web:
+    generate: true
+    image_path: "assets/icons/icon.png"
+    background_color: "#1A1A1A"
+    theme_color: "#9945FF"
+
+  # Windows
+  windows:
+    generate: true
+    image_path: "assets/icons/icon.png"
+    icon_size: 48
+
+  # macOS
+  macos:
+    generate: true
+    image_path: "assets/icons/icon.png"
