@@ -10,6 +10,8 @@ import '../../domain/entities/conversation.dart';
 import '../../domain/usecases/archive_conversation.dart';
 import '../../domain/usecases/unarchive_conversation.dart';
 import '../../domain/usecases/delete_conversation.dart';
+import '../../domain/usecases/favorite_conversation.dart';
+import '../../domain/usecases/unfavorite_conversation.dart';
 import '../../domain/usecases/get_conversations.dart';
 import '../../domain/usecases/create_conversation.dart';
 
@@ -42,6 +44,18 @@ class DeleteConversationEvent extends ConversationEvent {
   final String conversationId;
 
   DeleteConversationEvent(this.conversationId);
+}
+
+class FavoriteConversationEvent extends ConversationEvent {
+  final String conversationId;
+
+  FavoriteConversationEvent(this.conversationId);
+}
+
+class UnfavoriteConversationEvent extends ConversationEvent {
+  final String conversationId;
+
+  UnfavoriteConversationEvent(this.conversationId);
 }
 
 /// Conversation states
@@ -87,6 +101,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
   final ArchiveConversation archiveConversation;
   final UnarchiveConversation unarchiveConversation;
   final DeleteConversation deleteConversation;
+  final FavoriteConversation favoriteConversation;
+  final UnfavoriteConversation unfavoriteConversation;
   final WebSocketClient webSocketClient;
 
   // WebSocket event subscription
@@ -98,6 +114,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     required this.archiveConversation,
     required this.unarchiveConversation,
     required this.deleteConversation,
+    required this.favoriteConversation,
+    required this.unfavoriteConversation,
     required this.webSocketClient,
   }) : super(ConversationInitial()) {
     on<LoadConversationsEvent>(_onLoadConversations);
@@ -106,6 +124,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
     on<ArchiveConversationEvent>(_onArchiveConversation);
     on<UnarchiveConversationEvent>(_onUnarchiveConversation);
     on<DeleteConversationEvent>(_onDeleteConversation);
+    on<FavoriteConversationEvent>(_onFavoriteConversation);
+    on<UnfavoriteConversationEvent>(_onUnfavoriteConversation);
 
     // Listen to WebSocket events for real-time updates
     _listenToWebSocketEvents();
@@ -200,6 +220,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           unreadCount: conversation.unreadCount + 1, // Increment unread count
           createdAt: conversation.createdAt,
           updatedAt: DateTime.now(),
+          isFavorite: conversation.isFavorite,
+          isArchived: conversation.isArchived,
         );
 
         // Remove old conversation and add updated one at the top
@@ -248,6 +270,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           unreadCount: 0, // Reset unread count
           createdAt: conversation.createdAt,
           updatedAt: conversation.updatedAt,
+          isFavorite: conversation.isFavorite,
+          isArchived: conversation.isArchived,
         );
 
         updatedConversations[conversationIndex] = updatedConversation;
@@ -319,6 +343,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           unreadCount: conv.unreadCount,
           createdAt: conv.createdAt,
           updatedAt: conv.updatedAt,
+          isFavorite: conv.isFavorite,
+          isArchived: conv.isArchived,
         );
       }).toList();
 
@@ -391,6 +417,8 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           unreadCount: conv.unreadCount,
           createdAt: conv.createdAt,
           updatedAt: conv.updatedAt,
+          isFavorite: conv.isFavorite,
+          isArchived: conv.isArchived,
         );
       }).toList();
 
@@ -584,6 +612,62 @@ class ConversationBloc extends Bloc<ConversationEvent, ConversationState> {
           emit(ConversationsLoaded(updatedConversations));
         }
         emit(ConversationActionSuccess('Conversation deleted'));
+
+        // Refresh to get updated list from backend
+        add(RefreshConversationsEvent());
+      },
+    );
+  }
+
+  Future<void> _onFavoriteConversation(
+    FavoriteConversationEvent event,
+    Emitter<ConversationState> emit,
+  ) async {
+    final result = await favoriteConversation(conversationId: event.conversationId);
+
+    await result.fold(
+      (failure) async => emit(ConversationError(failure.message)),
+      (_) async {
+        // Update conversation in current list
+        if (state is ConversationsLoaded) {
+          final currentState = state as ConversationsLoaded;
+          final updatedConversations = currentState.conversations.map((conv) {
+            if (conv.id == event.conversationId) {
+              return conv.copyWith(isFavorite: true);
+            }
+            return conv;
+          }).toList();
+          emit(ConversationsLoaded(updatedConversations));
+        }
+        emit(ConversationActionSuccess('Added to favorites'));
+
+        // Refresh to get updated list from backend
+        add(RefreshConversationsEvent());
+      },
+    );
+  }
+
+  Future<void> _onUnfavoriteConversation(
+    UnfavoriteConversationEvent event,
+    Emitter<ConversationState> emit,
+  ) async {
+    final result = await unfavoriteConversation(conversationId: event.conversationId);
+
+    await result.fold(
+      (failure) async => emit(ConversationError(failure.message)),
+      (_) async {
+        // Update conversation in current list
+        if (state is ConversationsLoaded) {
+          final currentState = state as ConversationsLoaded;
+          final updatedConversations = currentState.conversations.map((conv) {
+            if (conv.id == event.conversationId) {
+              return conv.copyWith(isFavorite: false);
+            }
+            return conv;
+          }).toList();
+          emit(ConversationsLoaded(updatedConversations));
+        }
+        emit(ConversationActionSuccess('Removed from favorites'));
 
         // Refresh to get updated list from backend
         add(RefreshConversationsEvent());

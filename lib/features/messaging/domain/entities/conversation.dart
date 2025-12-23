@@ -58,6 +58,10 @@ class Conversation extends Equatable {
   final String? groupAvatar; // Avatar of the group (null for direct)
   final String? groupId; // ID of the group (null for direct)
 
+  // Status fields
+  final bool isFavorite; // Is conversation marked as favorite
+  final bool isArchived; // Is conversation archived
+
   const Conversation({
     required this.id,
     required this.type,
@@ -71,6 +75,8 @@ class Conversation extends Equatable {
     this.groupName,
     this.groupAvatar,
     this.groupId,
+    this.isFavorite = false,
+    this.isArchived = false,
   });
 
   @override
@@ -87,6 +93,8 @@ class Conversation extends Equatable {
         groupName,
         groupAvatar,
         groupId,
+        isFavorite,
+        isArchived,
       ];
 
   Conversation copyWith({
@@ -102,6 +110,8 @@ class Conversation extends Equatable {
     String? groupName,
     String? groupAvatar,
     String? groupId,
+    bool? isFavorite,
+    bool? isArchived,
   }) {
     return Conversation(
       id: id ?? this.id,
@@ -116,6 +126,8 @@ class Conversation extends Equatable {
       groupName: groupName ?? this.groupName,
       groupAvatar: groupAvatar ?? this.groupAvatar,
       groupId: groupId ?? this.groupId,
+      isFavorite: isFavorite ?? this.isFavorite,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 }

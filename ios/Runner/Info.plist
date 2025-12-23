@@ -62,5 +62,7 @@
 	<string>Camera access is required to scan QR codes for wallet addresses and chat creation.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library access is required to select and share images in chats.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID is used to securely authenticate payments and unlock your wallet.</string>
 </dict>
 </plist>

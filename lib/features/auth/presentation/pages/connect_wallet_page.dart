@@ -17,6 +17,8 @@ import '../../../../core/widgets/app_svg_icon.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/adaptive/adaptive_scaffold.dart';
 import '../../../../injection.dart';
+import '../../../../core/security/biometric_auth_service.dart';
+import '../../../../core/security/passkey_auth_service.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -681,10 +683,132 @@ class _ConnectWalletViewState extends State<_ConnectWalletView> {
           'Have you saved your recovery phrase?\n\nWithout it, you will NEVER be able to recover your wallet if you lose access.\n\nMake sure you:\n✓ Saved it in a secure location\n✓ Backed it up offline\n✓ Never shared it with anyone',
       primaryButtonText: 'Yes, I\'ve Saved It',
       secondaryButtonText: 'Go Back',
-      onConfirm: () {
+      onConfirm: () async {
         context.read<AuthBloc>().add(const ConfirmMnemonicSavedEvent());
+        // After confirming, show biometric setup option
+        await Future.delayed(const Duration(milliseconds: 300));
+        if (context.mounted) {
+          _showBiometricSetupDialog(context);
+        }
       },
     );
+  }
+
+  Future<void> _showBiometricSetupDialog(BuildContext context) async {
+    final biometricService = getIt<BiometricAuthService>();
+    final passkeyService = getIt<PasskeyAuthService>();
+
+    // Check available authentication methods
+    final biometricAvailable = await biometricService.isBiometricAvailable();
+    final passkeySupported = await passkeyService.isPasskeySupported();
+
+    if (!biometricAvailable && !passkeySupported) {
+      // No authentication methods available
+      return;
+    }
+
+    if (!context.mounted) return;
+
+    // Get user info
+    final authState = context.read<AuthBloc>().state;
+    String? userId;
+    String? username;
+    if (authState is Authenticated) {
+      userId = authState.user.id;
+      username = authState.user.username;
+    }
+
+    // Show options dialog
+    CompactDialog.show(
+      context: context,
+      title: 'Secure Your Wallet',
+      description:
+          'Choose how you want to authenticate payments and access your wallet:\n\n'
+          '🔐 Passkey: Most secure, works across devices\n'
+          '👆 Biometric: Quick unlock with fingerprint/face',
+      primaryButtonText: passkeySupported ? 'Enable Passkey' : 'Enable Biometric',
+      secondaryButtonText: 'Skip for Now',
+      onPrimaryPressed: () async {
+        if (passkeySupported && userId != null && username != null) {
+          // Register passkey
+          final success = await passkeyService.registerPasskey(
+            userId: userId,
+            username: username,
+          );
+
+          if (context.mounted) {
+            if (success) {
+              CompactToast.success(
+                context,
+                message: 'Passkey registered successfully!',
+              );
+              // After passkey, offer biometric too
+              if (biometricAvailable) {
+                await Future.delayed(const Duration(milliseconds: 500));
+                if (context.mounted) {
+                  await _showBiometricOnlyDialog(context, biometricService);
+                }
+              }
+            } else {
+              CompactToast.error(
+                context,
+                message: 'Failed to register passkey',
+              );
+            }
+          }
+        } else if (biometricAvailable) {
+          // Setup biometric only
+          await _setupBiometric(context, biometricService);
+        }
+      },
+    );
+  }
+
+  Future<void> _showBiometricOnlyDialog(
+    BuildContext context,
+    BiometricAuthService biometricService,
+  ) async {
+    final biometricName = await biometricService.getBiometricTypeName();
+
+    if (!context.mounted) return;
+
+    CompactDialog.show(
+      context: context,
+      title: 'Also Enable $biometricName?',
+      description:
+          'You can also use $biometricName for quick wallet access.',
+      primaryButtonText: 'Enable $biometricName',
+      secondaryButtonText: 'Skip',
+      onPrimaryPressed: () async {
+        await _setupBiometric(context, biometricService);
+      },
+    );
+  }
+
+  Future<void> _setupBiometric(
+    BuildContext context,
+    BiometricAuthService biometricService,
+  ) async {
+    final biometricName = await biometricService.getBiometricTypeName();
+
+    final authenticated = await biometricService.authenticate(
+      localizedReason: 'Authenticate to enable $biometricName for your wallet',
+    );
+
+    if (context.mounted) {
+      if (authenticated) {
+        await biometricService.enableBiometric();
+        CompactToast.success(
+          context,
+          message: '$biometricName enabled successfully!',
+        );
+      } else {
+        CompactToast.error(
+          context,
+          message: 'Authentication failed. $biometricName not enabled.',
+        );
+      }
+    }
   }
 
   void _copyMnemonic(BuildContext context) {

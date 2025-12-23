@@ -3,7 +3,7 @@ class ApiConstants {
   ApiConstants._();
 
   // Base URLs
-  static const String baseUrl = 'https://b5b87fe07782.ngrok-free.app';
+  static const String baseUrl = 'https://api.billiongroup.net';
   static const String baseUrlProd = 'https://api.sotalk.io';
 
   // API Version
@@ -12,7 +12,7 @@ class ApiConstants {
 
   // WebSocket
   // Use wss:// (secure WebSocket) to match https:// API
-  static const String wsUrl = 'wss://b5b87fe07782.ngrok-free.app/api/v1/ws';
+  static const String wsUrl = 'wss://api.billiongroup.net/api/v1/ws';
   static const String wsUrlProd = 'wss://api.sotalk.io/api/v1/ws';
 
   // ==================== AUTH ENDPOINTS ====================
@@ -23,6 +23,14 @@ class ApiConstants {
   static const String authMe = '/auth/me';
   static const String authLogout = '/auth/logout';
   static const String authDeleteAccount = '/auth/account';
+
+  // ==================== PASSKEY ENDPOINTS ====================
+  static const String passkeyRegisterBegin = '/passkey/register/begin';
+  static const String passkeyRegisterFinish = '/passkey/register/finish';
+  static const String passkeyAuthenticateBegin = '/passkey/authenticate/begin';
+  static const String passkeyAuthenticateFinish = '/passkey/authenticate/finish';
+  static const String passkeys = '/passkey';
+  static String passkeyById(String credentialId) => '/passkey/$credentialId';
 
   // ==================== MESSAGE ENDPOINTS ====================
   static const String messages = '/messages';

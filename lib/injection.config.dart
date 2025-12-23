@@ -15,17 +15,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:hive/hive.dart' as _i979;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:local_auth/local_auth.dart' as _i152;
+import 'package:passkeys/authenticator.dart' as _i183;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 import 'core/network/dio_client.dart' as _i45;
 import 'core/network/network_info.dart' as _i75;
 import 'core/presence/presence_bloc.dart' as _i103;
+import 'core/security/biometric_auth_service.dart' as _i792;
+import 'core/security/passkey_auth_service.dart' as _i267;
 import 'core/websocket/websocket_client.dart' as _i1007;
 import 'core/websocket/websocket_lifecycle_manager.dart' as _i982;
 import 'features/auth/data/datasources/auth_api.dart' as _i821;
 import 'features/auth/data/datasources/auth_local_datasource.dart' as _i1043;
+import 'features/auth/data/datasources/passkey_api.dart' as _i179;
 import 'features/auth/data/repositories/auth_repository_impl.dart' as _i111;
+import 'features/auth/data/repositories/passkey_repository_impl.dart' as _i514;
 import 'features/auth/domain/repositories/auth_repository.dart' as _i1015;
+import 'features/auth/domain/repositories/passkey_repository.dart' as _i59;
 import 'features/auth/domain/usecases/delete_account.dart' as _i504;
 import 'features/auth/domain/usecases/generate_wallet.dart' as _i543;
 import 'features/auth/domain/usecases/get_current_user.dart' as _i191;
@@ -76,6 +83,7 @@ import 'features/messaging/domain/repositories/message_repository.dart'
 import 'features/messaging/domain/usecases/archive_conversation.dart' as _i1001;
 import 'features/messaging/domain/usecases/create_conversation.dart' as _i26;
 import 'features/messaging/domain/usecases/delete_conversation.dart' as _i22;
+import 'features/messaging/domain/usecases/favorite_conversation.dart' as _i92;
 import 'features/messaging/domain/usecases/forward_message.dart' as _i897;
 import 'features/messaging/domain/usecases/get_conversations.dart' as _i169;
 import 'features/messaging/domain/usecases/get_messages.dart' as _i877;
@@ -87,6 +95,8 @@ import 'features/messaging/domain/usecases/remove_reaction.dart' as _i697;
 import 'features/messaging/domain/usecases/send_message.dart' as _i466;
 import 'features/messaging/domain/usecases/unarchive_conversation.dart'
     as _i503;
+import 'features/messaging/domain/usecases/unfavorite_conversation.dart'
+    as _i391;
 import 'features/messaging/domain/usecases/unpin_message.dart' as _i930;
 import 'features/messaging/presentation/bloc/conversation_bloc.dart' as _i1043;
 import 'features/messaging/presentation/bloc/messaging_bloc.dart' as _i328;
@@ -174,12 +184,22 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1007.WebSocketClient>(
       () => registerModule.webSocketClient,
     );
+    gh.lazySingleton<_i152.LocalAuthentication>(() => registerModule.localAuth);
+    gh.lazySingleton<_i183.PasskeyAuthenticator>(
+      () => registerModule.passkeyAuthenticator,
+    );
     gh.factory<_i103.PresenceBloc>(
       () => _i103.PresenceBloc(webSocketClient: gh<_i1007.WebSocketClient>()),
     );
     gh.factory<_i982.WebSocketLifecycleManager>(
       () => _i982.WebSocketLifecycleManager(
         webSocketClient: gh<_i1007.WebSocketClient>(),
+      ),
+    );
+    gh.lazySingleton<_i792.BiometricAuthService>(
+      () => _i792.BiometricAuthService(
+        localAuth: gh<_i152.LocalAuthentication>(),
+        secureStorage: gh<_i558.FlutterSecureStorage>(),
       ),
     );
     gh.lazySingleton<_i979.Box<dynamic>>(
@@ -195,6 +215,7 @@ extension GetItInjectableX on _i174.GetIt {
       instanceName: 'media_box',
     );
     gh.lazySingleton<_i821.AuthApi>(() => _i821.AuthApi(gh<_i361.Dio>()));
+    gh.lazySingleton<_i179.PasskeyApi>(() => _i179.PasskeyApi(gh<_i361.Dio>()));
     gh.lazySingleton<_i569.ChannelApi>(() => _i569.ChannelApi(gh<_i361.Dio>()));
     gh.lazySingleton<_i36.GroupApi>(() => _i36.GroupApi(gh<_i361.Dio>()));
     gh.lazySingleton<_i240.MediaApi>(() => _i240.MediaApi(gh<_i361.Dio>()));
@@ -217,6 +238,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i979.Box<dynamic>>(
       () => registerModule.messageBox,
       instanceName: 'message_box',
+    );
+    gh.lazySingleton<_i267.PasskeyAuthService>(
+      () => _i267.PasskeyAuthService(
+        authenticator: gh<_i183.PasskeyAuthenticator>(),
+        secureStorage: gh<_i558.FlutterSecureStorage>(),
+      ),
     );
     gh.lazySingleton<_i1043.AuthLocalDataSource>(
       () => _i1043.AuthLocalDataSource(
@@ -345,6 +372,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i285.ReferralRepository>(
       () => _i1065.ReferralRepositoryImpl(gh<_i483.ReferralApi>()),
     );
+    gh.lazySingleton<_i59.PasskeyRepository>(
+      () => _i514.PasskeyRepositoryImpl(api: gh<_i179.PasskeyApi>()),
+    );
     gh.factory<_i779.PrivacyBloc>(
       () => _i779.PrivacyBloc(
         getPrivacySettings: gh<_i114.GetPrivacySettings>(),
@@ -376,6 +406,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i22.DeleteConversation>(
       () => _i22.DeleteConversation(gh<_i862.ConversationRepository>()),
     );
+    gh.factory<_i92.FavoriteConversation>(
+      () => _i92.FavoriteConversation(gh<_i862.ConversationRepository>()),
+    );
     gh.factory<_i169.GetConversations>(
       () => _i169.GetConversations(gh<_i862.ConversationRepository>()),
     );
@@ -384,6 +417,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i503.UnarchiveConversation>(
       () => _i503.UnarchiveConversation(gh<_i862.ConversationRepository>()),
+    );
+    gh.factory<_i391.UnfavoriteConversation>(
+      () => _i391.UnfavoriteConversation(gh<_i862.ConversationRepository>()),
     );
     gh.factory<_i794.CheckWalletExists>(
       () => _i794.CheckWalletExists(gh<_i180.UserRepository>()),
@@ -531,6 +567,8 @@ extension GetItInjectableX on _i174.GetIt {
         archiveConversation: gh<_i1001.ArchiveConversation>(),
         unarchiveConversation: gh<_i503.UnarchiveConversation>(),
         deleteConversation: gh<_i22.DeleteConversation>(),
+        favoriteConversation: gh<_i92.FavoriteConversation>(),
+        unfavoriteConversation: gh<_i391.UnfavoriteConversation>(),
         webSocketClient: gh<_i1007.WebSocketClient>(),
       ),
     );

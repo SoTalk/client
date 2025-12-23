@@ -154,6 +154,18 @@ class MessagingApi {
     await _dio.put('${ApiConstants.conversations}/$id/unarchive');
   }
 
+  /// Mark conversation as favorite
+  /// PUT /api/v1/conversations/{id}/favorite
+  Future<void> favoriteConversation(String id) async {
+    await _dio.put('${ApiConstants.conversations}/$id/favorite');
+  }
+
+  /// Remove conversation from favorites
+  /// PUT /api/v1/conversations/{id}/unfavorite
+  Future<void> unfavoriteConversation(String id) async {
+    await _dio.put('${ApiConstants.conversations}/$id/unfavorite');
+  }
+
   // Day 13: Advanced messaging features
 
   /// Add reaction to a message

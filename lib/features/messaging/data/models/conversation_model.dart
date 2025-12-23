@@ -63,6 +63,12 @@ class ConversationModel {
   @JsonKey(name: 'group_id')
   final String? groupId;
 
+  // Status fields
+  @JsonKey(name: 'is_favorite')
+  final bool isFavorite;
+  @JsonKey(name: 'is_archived')
+  final bool isArchived;
+
   // Computed property for participant IDs
   List<String> get participantIds => participants.map((p) => p.id).toList();
 
@@ -83,6 +89,8 @@ class ConversationModel {
     this.groupName,
     this.groupAvatar,
     this.groupId,
+    this.isFavorite = false,
+    this.isArchived = false,
   });
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) =>
@@ -117,6 +125,8 @@ class ConversationModel {
       groupName: groupName,
       groupAvatar: groupAvatar,
       groupId: groupId,
+      isFavorite: isFavorite,
+      isArchived: isArchived,
     );
   }
 
@@ -147,6 +157,8 @@ class ConversationModel {
       groupName: conversation.groupName,
       groupAvatar: conversation.groupAvatar,
       groupId: conversation.groupId,
+      isFavorite: conversation.isFavorite,
+      isArchived: conversation.isArchived,
     );
   }
 }

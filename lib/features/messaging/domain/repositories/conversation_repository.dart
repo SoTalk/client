@@ -32,6 +32,12 @@ abstract class ConversationRepository {
   /// Unarchive a conversation
   Future<Either<Failure, void>> unarchiveConversation(String id);
 
+  /// Mark conversation as favorite
+  Future<Either<Failure, void>> favoriteConversation(String id);
+
+  /// Remove conversation from favorites
+  Future<Either<Failure, void>> unfavoriteConversation(String id);
+
   /// Get shared media in conversation
   Future<Either<Failure, List<String>>> getSharedMedia({
     required String conversationId,

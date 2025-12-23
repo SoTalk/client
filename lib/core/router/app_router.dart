@@ -16,6 +16,7 @@ import '../../features/notifications/presentation/pages/notification_settings_pa
 import '../../features/privacy/presentation/pages/blocked_users_page.dart';
 import '../../features/privacy/presentation/pages/privacy_settings_page.dart';
 import '../../features/referral/presentation/pages/referral_page.dart';
+import '../../features/security/presentation/pages/security_settings_page.dart';
 import '../../features/user/presentation/pages/edit_profile_page.dart';
 import '../../features/user/presentation/pages/user_profile_page.dart';
 import '../../features/wallet/presentation/pages/receive_sol_page.dart';
@@ -47,6 +48,7 @@ class AppRouter {
   static const String channelDetails = '/channels/:username';
   static const String privacySettings = '/privacy/settings';
   static const String blockedUsers = '/privacy/blocked-users';
+  static const String securitySettings = '/security/settings';
   static const String userProfile = '/user/profile';
   static const String editProfile = '/user/edit-profile';
   static const String notificationSettings = '/notifications/settings';
@@ -218,6 +220,11 @@ class AppRouter {
         path: notificationSettings,
         name: 'notification-settings',
         builder: (context, state) => const NotificationSettingsPage(),
+      ),
+      GoRoute(
+        path: securitySettings,
+        name: 'security-settings',
+        builder: (context, state) => const SecuritySettingsPage(),
       ),
       GoRoute(
         path: referrals,

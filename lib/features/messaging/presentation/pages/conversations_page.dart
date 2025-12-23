@@ -119,39 +119,52 @@ class _ConversationsViewState extends State<_ConversationsView>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                AppGestures(
-                  onTap: () => setState(() => _selectedTab = 0),
-                  child: AppBadge.tab(
-                    text: 'All',
-                    isSelected: _selectedTab == 0,
-                    selectedColor: AppColors.solanaPurple,
-                    unselectedColor: theme.colorScheme.onSurfaceVariant,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  AppGestures(
+                    onTap: () => setState(() => _selectedTab = 0),
+                    child: AppBadge.tab(
+                      text: 'All',
+                      isSelected: _selectedTab == 0,
+                      selectedColor: AppColors.solanaPurple,
+                      unselectedColor: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                AppGestures(
-                  onTap: () => setState(() => _selectedTab = 1),
-                  child: AppBadge.tab(
-                    text: 'Groups',
-                    isSelected: _selectedTab == 1,
-                    selectedColor: AppColors.solanaPurple,
-                    unselectedColor: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(width: 8),
+                  AppGestures(
+                    onTap: () => setState(() => _selectedTab = 1),
+                    child: AppBadge.tab(
+                      text: 'Groups',
+                      isSelected: _selectedTab == 1,
+                      selectedColor: AppColors.solanaPurple,
+                      unselectedColor: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                AppGestures(
-                  onTap: () => setState(() => _selectedTab = 2),
-                  child: AppBadge.tab(
-                    text: 'Favorite',
-                    isSelected: _selectedTab == 2,
-                    selectedColor: AppColors.solanaPurple,
-                    unselectedColor: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(width: 8),
+                  AppGestures(
+                    onTap: () => setState(() => _selectedTab = 2),
+                    child: AppBadge.tab(
+                      text: 'Favorite',
+                      isSelected: _selectedTab == 2,
+                      selectedColor: AppColors.solanaPurple,
+                      unselectedColor: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  AppGestures(
+                    onTap: () => setState(() => _selectedTab = 3),
+                    child: AppBadge.tab(
+                      text: 'Archived',
+                      isSelected: _selectedTab == 3,
+                      selectedColor: AppColors.solanaPurple,
+                      unselectedColor: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           // Tab content
@@ -160,7 +173,9 @@ class _ConversationsViewState extends State<_ConversationsView>
                 ? const _AllConversationsTab()
                 : _selectedTab == 1
                 ? const _GroupsTab()
-                : const _FavoriteTab(),
+                : _selectedTab == 2
+                ? const _FavoriteTab()
+                : const _ArchivedTab(),
           ),
         ],
       ),
@@ -215,7 +230,12 @@ class _AllConversationsTab extends StatelessWidget {
         }
 
         if (state is ConversationsLoaded) {
-          if (state.conversations.isEmpty) {
+          // Filter out archived conversations for "All" tab
+          final activeConversations = state.conversations
+              .where((conv) => !(conv.isArchived ?? false))
+              .toList();
+
+          if (activeConversations.isEmpty) {
             return const AppEmptyState(
               icon: AppIcons.chatBubble,
               title: 'No conversations yet',
@@ -229,11 +249,11 @@ class _AllConversationsTab extends StatelessWidget {
             },
             color: AppColors.solanaPurple,
             child: ListView.separated(
-              itemCount: state.conversations.length,
+              itemCount: activeConversations.length,
               separatorBuilder: (context, index) =>
                   Divider(height: 1, indent: 72),
               itemBuilder: (context, index) {
-                final conversation = state.conversations[index];
+                final conversation = activeConversations[index];
                 return _ConversationTile(conversation: conversation);
               },
             ),
@@ -266,9 +286,9 @@ class _GroupsTab extends StatelessWidget {
         }
 
         if (state is ConversationsLoaded) {
-          // Filter only group conversations
+          // Filter only group conversations that are not archived
           final groupConversations = state.conversations
-              .where((conv) => conv.type == 'group')
+              .where((conv) => conv.type == ConversationType.group && !(conv.isArchived ?? false))
               .toList();
 
           if (groupConversations.isEmpty) {
@@ -291,7 +311,7 @@ class _GroupsTab extends StatelessWidget {
               separatorBuilder: (context, index) => Divider(
                 height: 1,
                 indent: 72,
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
               ),
               itemBuilder: (context, index) {
                 final conversation = groupConversations[index];
@@ -331,18 +351,10 @@ class _FavoriteTab extends StatelessWidget {
         }
 
         if (state is ConversationsLoaded) {
-          // Filter only favorite conversations
-          // Note: This assumes conversations have an 'isFavorite' field
-          // You may need to add this field to the Conversation entity
-          final favoriteConversations = state.conversations.where((conv) {
-            try {
-              // Try to access isFavorite property if it exists
-              return (conv as dynamic).isFavorite == true;
-            } catch (e) {
-              // If property doesn't exist, return false
-              return false;
-            }
-          }).toList();
+          // Filter only favorite conversations that are not archived
+          final favoriteConversations = state.conversations
+              .where((conv) => (conv.isFavorite ?? false) && !(conv.isArchived ?? false))
+              .toList();
 
           if (favoriteConversations.isEmpty) {
             return AppEmptyState(
@@ -362,7 +374,7 @@ class _FavoriteTab extends StatelessWidget {
               separatorBuilder: (context, index) => Divider(
                 height: 1,
                 indent: 72,
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
               ),
               itemBuilder: (context, index) {
                 final conversation = favoriteConversations[index];
@@ -376,6 +388,67 @@ class _FavoriteTab extends StatelessWidget {
           icon: AppIcons.heart,
           title: 'No favorites yet',
           description: 'Mark conversations as favorite to see them here',
+        );
+      },
+    );
+  }
+}
+
+/// Archived tab widget
+class _ArchivedTab extends StatelessWidget {
+  const _ArchivedTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ConversationBloc, ConversationState>(
+      builder: (context, state) {
+        if (state is ConversationLoading) {
+          return ListView.separated(
+            itemCount: 6,
+            separatorBuilder: (context, index) =>
+                Divider(height: 1, indent: 72),
+            itemBuilder: (context, index) => const ConversationTileShimmer(),
+          );
+        }
+
+        if (state is ConversationsLoaded) {
+          // Filter only archived conversations
+          final archivedConversations = state.conversations
+              .where((conv) => conv.isArchived)
+              .toList();
+
+          if (archivedConversations.isEmpty) {
+            return const AppEmptyState(
+              icon: AppIcons.file,
+              title: 'No archived conversations',
+              description: 'Archived conversations will appear here',
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<ConversationBloc>().add(RefreshConversationsEvent());
+            },
+            color: AppColors.solanaPurple,
+            child: ListView.separated(
+              itemCount: archivedConversations.length,
+              separatorBuilder: (context, index) => Divider(
+                height: 1,
+                indent: 72,
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
+              ),
+              itemBuilder: (context, index) {
+                final conversation = archivedConversations[index];
+                return _ConversationTile(conversation: conversation);
+              },
+            ),
+          );
+        }
+
+        return const AppEmptyState(
+          icon: AppIcons.file,
+          title: 'No archived conversations',
+          description: 'Archived conversations will appear here',
         );
       },
     );
@@ -425,35 +498,86 @@ class _ConversationTile extends StatelessWidget {
       recipientId = recipient?.id ?? '';
     }
 
+    final isFavorite = conversation.isFavorite ?? false;
+    final isArchived = conversation.isArchived ?? false;
+
     return Slidable(
       key: ValueKey(conversation.id),
-      // Left side actions (swipe right)
+      // Left side actions (swipe right from left edge)
       startActionPane: ActionPane(
-        motion: const DrawerMotion(),
+        motion: const StretchMotion(),
+        extentRatio: 0.5,
         children: [
+          // Archive/Unarchive action
           SlidableAction(
             onPressed: (context) {
-              // Archive conversation
-              context.read<ConversationBloc>().add(
-                    ArchiveConversationEvent(conversation.id),
-                  );
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Conversation archived')),
-              );
+              final conversationBloc = context.read<ConversationBloc>();
+
+              if (isArchived) {
+                // Unarchive conversation
+                conversationBloc.add(
+                  UnarchiveConversationEvent(conversation.id),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Conversation unarchived')),
+                );
+              } else {
+                // Archive conversation
+                conversationBloc.add(
+                  ArchiveConversationEvent(conversation.id),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Conversation archived')),
+                );
+              }
             },
-            backgroundColor: AppColors.solanaGreen,
+            backgroundColor: isArchived ? AppColors.solanaPurple : AppColors.solanaGreen,
             foregroundColor: Colors.white,
-            icon: Icons.archive_outlined,
-            label: 'Archive',
+            icon: isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+            spacing: 4,
+            borderRadius: BorderRadius.zero,
+          ),
+          // Favorite/Unfavorite action
+          SlidableAction(
+            onPressed: (context) {
+              final conversationBloc = context.read<ConversationBloc>();
+
+              if (isFavorite) {
+                // Remove from favorites
+                conversationBloc.add(
+                  UnfavoriteConversationEvent(conversation.id),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Removed from favorites')),
+                );
+              } else {
+                // Add to favorites
+                conversationBloc.add(
+                  FavoriteConversationEvent(conversation.id),
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Added to favorites')),
+                );
+              }
+            },
+            backgroundColor: isFavorite ? Colors.orange : AppColors.solanaPurple,
+            foregroundColor: Colors.white,
+            icon: isFavorite ? Icons.favorite : Icons.favorite_border,
+            spacing: 4,
+            borderRadius: BorderRadius.zero,
           ),
         ],
       ),
-      // Right side actions (swipe left)
+      // Right side actions (swipe left from right edge)
       endActionPane: ActionPane(
-        motion: const DrawerMotion(),
+        motion: const StretchMotion(),
+        extentRatio: 0.3,
         children: [
           SlidableAction(
             onPressed: (context) {
+              // Capture bloc reference before showing dialog
+              final conversationBloc = context.read<ConversationBloc>();
+
               // Show delete confirmation dialog
               showDialog(
                 context: context,
@@ -472,8 +596,8 @@ class _ConversationTile extends StatelessWidget {
                     TextButton(
                       onPressed: () {
                         Navigator.pop(dialogContext);
-                        // Delete conversation
-                        context.read<ConversationBloc>().add(
+                        // Use captured bloc reference
+                        conversationBloc.add(
                               DeleteConversationEvent(conversation.id),
                             );
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -491,10 +615,12 @@ class _ConversationTile extends StatelessWidget {
                 ),
               );
             },
+            flex: 1,
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
             icon: Icons.delete_outline,
-            label: 'Delete',
+            spacing: 4,
+            borderRadius: BorderRadius.zero,
           ),
         ],
       ),
@@ -515,7 +641,7 @@ class _ConversationTile extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: theme.colorScheme.outline.withOpacity(0.3),
+              color: theme.colorScheme.outline.withValues(alpha: 0.3),
               width: 0.5,
             ),
           ),
@@ -589,7 +715,7 @@ class _ConversationTile extends StatelessWidget {
                             color: hasUnread
                                 ? AppColors.solanaPurple
                                 : theme.colorScheme.onSurfaceVariant
-                                      .withOpacity(0.7),
+                                      .withValues(alpha: 0.7),
                             fontWeight: hasUnread
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -615,9 +741,9 @@ class _ConversationTile extends StatelessWidget {
                                 ? FontWeight.w500
                                 : FontWeight.w400,
                             color: hasUnread
-                                ? theme.colorScheme.onSurface.withOpacity(0.85)
+                                ? theme.colorScheme.onSurface.withValues(alpha: 0.85)
                                 : theme.colorScheme.onSurfaceVariant
-                                      .withOpacity(0.8),
+                                      .withValues(alpha: 0.8),
                             letterSpacing: -0.1,
                           ),
                         ),
@@ -631,7 +757,7 @@ class _ConversationTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(11),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.solanaPurple.withOpacity(0.3),
+                                color: AppColors.solanaPurple.withValues(alpha: 0.3),
                                 blurRadius: 4,
                                 offset: const Offset(0, 1),
                               ),

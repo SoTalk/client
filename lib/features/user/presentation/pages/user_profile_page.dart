@@ -391,6 +391,12 @@ class UserProfilePage extends StatelessWidget {
         SettingsCard(
           children: [
             SettingsTile(
+              icon: AppIcons.shield,
+              title: 'Security',
+              subtitle: 'Passkeys & Authentication',
+              onTap: () => context.push('/security/settings'),
+            ),
+            SettingsTile(
               icon: AppIcons.lock,
               title: 'Privacy Settings',
               onTap: () => context.push('/privacy/settings'),

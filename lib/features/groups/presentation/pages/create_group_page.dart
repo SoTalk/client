@@ -65,6 +65,8 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                 context,
                 message: 'Group created successfully',
               );
+              // Pop back to conversations page
+              // The conversations page will auto-refresh when it comes back into view
               context.pop();
             } else if (state is GroupError) {
               CompactToast.error(context, message: state.message);

@@ -8,6 +8,11 @@ class StorageKeys {
   static const String userId = 'user_id';
   static const String walletAddress = 'wallet_address';
   static const String isAuthenticated = 'is_authenticated';
+  static const String biometricEnabled = 'biometric_enabled';
+
+  // Passkey (WebAuthn)
+  static const String passkeyRegistered = 'passkey_registered';
+  static const String passkeyCredentialId = 'passkey_credential_id';
 
   // User Data
   static const String userData = 'user_data';

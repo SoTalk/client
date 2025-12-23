@@ -52,6 +52,8 @@ ConversationModel _$ConversationModelFromJson(Map<String, dynamic> json) =>
       groupName: json['group_name'] as String?,
       groupAvatar: json['group_avatar'] as String?,
       groupId: json['group_id'] as String?,
+      isFavorite: json['is_favorite'] as bool? ?? false,
+      isArchived: json['is_archived'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$ConversationModelToJson(ConversationModel instance) =>
@@ -65,5 +67,7 @@ Map<String, dynamic> _$ConversationModelToJson(ConversationModel instance) =>
       'group_name': instance.groupName,
       'group_avatar': instance.groupAvatar,
       'group_id': instance.groupId,
+      'is_favorite': instance.isFavorite,
+      'is_archived': instance.isArchived,
       'updated_at': instance.updatedAt.toIso8601String(),
     };

@@ -1,16 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as status;
 
 import '../constants/api_constants.dart';
+import '../constants/storage_keys.dart';
 import 'websocket_event.dart';
 
 /// WebSocket client for real-time communication
 /// Provides a stream-based API for BLoCs to listen to events
 class WebSocketClient {
+  final FlutterSecureStorage _secureStorage;
+  final Dio _dio;
+
   WebSocketChannel? _channel;
   StreamSubscription? _channelSubscription;
   Timer? _pingTimer;
@@ -24,6 +30,12 @@ class WebSocketClient {
   static const int _maxReconnectAttempts = 5;
   static const Duration _reconnectDelay = Duration(seconds: 3);
   static const Duration _pingInterval = Duration(seconds: 30);
+
+  WebSocketClient({
+    required FlutterSecureStorage secureStorage,
+    required Dio dio,
+  })  : _secureStorage = secureStorage,
+        _dio = dio;
 
   // Queue for messages when offline
   final List<ClientMessage> _offlineQueue = [];
@@ -138,16 +150,65 @@ class WebSocketClient {
   }
 
   /// Handle disconnection and attempt reconnect
-  void _handleDisconnection() {
+  Future<void> _handleDisconnection() async {
     _isConnected = false;
     _connectionStateController.add(false);
     _pingTimer?.cancel();
 
     if (_shouldReconnect && _reconnectAttempts < _maxReconnectAttempts) {
-      _scheduleReconnect();
+      // Try to refresh token before reconnecting
+      print('🔄 WebSocket: Attempting to refresh token before reconnect...');
+      final freshToken = await _refreshAndGetToken();
+
+      if (freshToken != null) {
+        print('✅ WebSocket: Token refreshed successfully');
+        _accessToken = freshToken;
+        _scheduleReconnect();
+      } else {
+        print('⚠️ WebSocket: Token refresh failed, trying with existing token');
+        _scheduleReconnect();
+      }
     } else {
       print('⚠️ WebSocket: Max reconnect attempts reached');
     }
+  }
+
+  /// Refresh token and return new access token
+  Future<String?> _refreshAndGetToken() async {
+    try {
+      final refreshToken = await _secureStorage.read(
+        key: StorageKeys.refreshToken,
+      );
+
+      if (refreshToken == null || refreshToken.isEmpty) {
+        print('❌ WebSocket: No refresh token available');
+        return null;
+      }
+
+      print('🔄 WebSocket: Refreshing access token...');
+      final response = await _dio.post(
+        ApiConstants.authRefresh,
+        data: {'refresh_token': refreshToken},
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final newToken = response.data['access_token'] as String;
+        await _secureStorage.write(
+          key: StorageKeys.accessToken,
+          value: newToken,
+        );
+        print('✅ WebSocket: Access token refreshed');
+        return newToken;
+      }
+    } catch (e) {
+      print('❌ WebSocket: Token refresh failed: $e');
+    }
+    return null;
   }
 
   /// Schedule reconnection attempt

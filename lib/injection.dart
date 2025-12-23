@@ -4,6 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:injectable/injectable.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:passkeys/authenticator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/constants/storage_keys.dart';
@@ -62,5 +64,14 @@ abstract class RegisterModule {
   Box<dynamic> get mediaBox => Hive.box(StorageKeys.mediaBox);
 
   @lazySingleton
-  WebSocketClient get webSocketClient => WebSocketClient();
+  WebSocketClient get webSocketClient => WebSocketClient(
+        secureStorage: getIt<FlutterSecureStorage>(),
+        dio: getIt<Dio>(),
+      );
+
+  @lazySingleton
+  LocalAuthentication get localAuth => LocalAuthentication();
+
+  @lazySingleton
+  PasskeyAuthenticator get passkeyAuthenticator => PasskeyAuthenticator();
 }

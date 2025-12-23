@@ -44,6 +44,12 @@ dependencies:
   shared_preferences: ^2.2.2
   flutter_secure_storage: ^10.0.0
 
+  # Biometric Authentication
+  local_auth: ^2.3.0
+
+  # Passkey Authentication (WebAuthn)
+  passkeys: ^2.17.4
+
   # Code Generation
   json_annotation: ^4.9.0
 

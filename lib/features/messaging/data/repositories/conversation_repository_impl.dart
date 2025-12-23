@@ -193,6 +193,38 @@ class ConversationRepositoryImpl implements ConversationRepository {
   }
 
   @override
+  Future<Either<Failure, void>> favoriteConversation(String id) async {
+    try {
+      await api.favoriteConversation(id);
+
+      // Clear cache to force refresh
+      await localDataSource.clearAll();
+
+      return const Right(null);
+    } on DioException catch (e) {
+      return Left(_handleDioError(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> unfavoriteConversation(String id) async {
+    try {
+      await api.unfavoriteConversation(id);
+
+      // Clear cache to force refresh
+      await localDataSource.clearAll();
+
+      return const Right(null);
+    } on DioException catch (e) {
+      return Left(_handleDioError(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, List<String>>> getSharedMedia({
     required String conversationId,
     String? mediaType,
